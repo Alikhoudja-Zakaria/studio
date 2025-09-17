@@ -1,3 +1,6 @@
+'use client';
+
+import { format } from 'date-fns';
 import Header from "@/components/layout/header";
 import {
     Table,
@@ -6,47 +9,54 @@ import {
     TableHead,
     TableHeader,
     TableRow,
+    TableCaption,
   } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import type { Order } from "@/lib/types";
-
-const mockOrders: (Order & { id: string; date: string; status: 'pending' | 'shipped' | 'delivered' })[] = [
-    {
-      id: "ORD001",
-      firstName: "أحمد",
-      lastName: "العلمي",
-      phone: "0611223344",
-      email: "ahmed@example.com",
-      city: "الرباط",
-      address: "شارع النصر، بناية 5، شقة 10",
-      date: "2023-10-26",
-      status: "delivered",
-    },
-    {
-      id: "ORD002",
-      firstName: "فاطمة",
-      lastName: "الزهراوي",
-      phone: "0655667788",
-      email: "fatima@example.com",
-      city: "الدار البيضاء",
-      address: "حي الأمل، زنقة 15، رقم 3",
-      date: "2023-10-27",
-      status: "shipped",
-    },
-    {
-      id: "ORD003",
-      firstName: "يوسف",
-      lastName: "المرابط",
-      phone: "0699887766",
-      email: "youssef@example.com",
-      city: "مراكش",
-      address: "ساحة جامع الفنا، قرب مقهى فرنسا",
-      date: "2023-10-28",
-      status: "pending",
-    },
-];
+import type { OrderStatus } from "@/lib/types";
+import { useOrders } from '@/hooks/use-orders';
+import CopyButton from '@/components/admin/copy-button';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AdminPage() {
+    const { orders, loading } = useOrders();
+
+    const getStatusBadgeVariant = (status: OrderStatus) => {
+        switch (status) {
+            case 'delivered':
+                return 'default';
+            case 'shipped':
+                return 'secondary';
+            case 'pending':
+                return 'destructive';
+            default:
+                return 'outline';
+        }
+    };
+
+    const getStatusBadgeClass = (status: OrderStatus) => {
+        switch (status) {
+            case 'delivered':
+                return 'bg-green-500/80';
+            case 'shipped':
+                return 'bg-blue-500/80';
+            case 'pending':
+                return 'bg-yellow-500/80';
+            default:
+                return '';
+        }
+    };
+
+    const getStatusText = (status: OrderStatus) => {
+        switch (status) {
+            case 'delivered':
+                return 'تم التوصيل';
+            case 'shipped':
+                return 'تم الشحن';
+            case 'pending':
+                return 'قيد الانتظار';
+        }
+    }
+
     return (
         <div className="flex flex-col min-h-screen">
           <Header />
@@ -58,38 +68,60 @@ export default function AdminPage() {
                   <TableRow>
                     <TableHead>الاسم الكامل</TableHead>
                     <TableHead>الهاتف</TableHead>
+                    <TableHead>البريد الإلكتروني</TableHead>
                     <TableHead>المدينة</TableHead>
                     <TableHead>العنوان</TableHead>
-                    <TableHead>التاريخ</TableHead>
+                    <TableHead>تاريخ الطلب</TableHead>
                     <TableHead>الحالة</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {mockOrders.map((order) => (
-                    <TableRow key={order.id}>
-                      <TableCell className="font-medium">{order.firstName} {order.lastName}</TableCell>
-                      <TableCell>{order.phone}</TableCell>
-                      <TableCell>{order.city}</TableCell>
-                      <TableCell>{order.address}</TableCell>
-                      <TableCell>{order.date}</TableCell>
-                      <TableCell>
-                      <Badge 
-                        variant={order.status === 'delivered' ? 'default' : order.status === 'shipped' ? 'secondary' : 'destructive'}
-                        className={
-                            order.status === 'delivered' ? 'bg-green-500/80' : 
-                            order.status === 'shipped' ? 'bg-blue-500/80' : 
-                            'bg-yellow-500/80'
-                        }
-                      >
-                        {
-                            order.status === 'delivered' ? 'تم التوصيل' : 
-                            order.status === 'shipped' ? 'تم الشحن' : 
-                            'قيد الانتظار'
-                        }
-                        </Badge>
-                      </TableCell>
+                  {loading ? (
+                    Array.from({ length: 3 }).map((_, i) => (
+                      <TableRow key={i}>
+                        <TableCell colSpan={7}>
+                          <Skeleton className="h-8 w-full" />
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : orders.length > 0 ? (
+                    orders.map((order) => (
+                      <TableRow key={order.id}>
+                        <TableCell className="font-medium">
+                          <CopyButton text={`${order.firstName} ${order.lastName}`} />
+                        </TableCell>
+                        <TableCell>
+                          <CopyButton text={order.phone} />
+                        </TableCell>
+                         <TableCell>
+                          <CopyButton text={order.email} />
+                        </TableCell>
+                        <TableCell>
+                           <CopyButton text={order.city} />
+                        </TableCell>
+                        <TableCell>
+                            <CopyButton text={order.address} />
+                        </TableCell>
+                        <TableCell>
+                            <span className="whitespace-nowrap">{format(order.createdAt.toDate(), 'yyyy-MM-dd HH:mm')}</span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge 
+                            variant={getStatusBadgeVariant(order.status)}
+                            className={getStatusBadgeClass(order.status)}
+                          >
+                            {getStatusText(order.status)}
+                          </Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                        <TableCell colSpan={7} className="text-center py-12">
+                            لا توجد طلبات بعد.
+                        </TableCell>
                     </TableRow>
-                  ))}
+                  )}
                 </TableBody>
               </Table>
             </div>

@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation';
 import { orderSchema, type Order } from '@/lib/types';
 import { db } from '@/lib/firebase';
-import { collection, addDoc } from "firebase/firestore";
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 
 export async function submitOrder(prevState: any, formData: FormData) {
   const parsed = orderSchema.safeParse({
@@ -25,11 +25,12 @@ export async function submitOrder(prevState: any, formData: FormData) {
   const orderData = parsed.data;
 
   try {
-    // In a real app, you would save this to Firebase
-    // For now, we simulate it.
-    // const docRef = await addDoc(collection(db, "orders"), orderData);
-    console.log("Order submitted (simulation):", orderData);
-    // console.log("Document written with ID: ", docRef.id);
+    const docRef = await addDoc(collection(db, "orders"), {
+      ...orderData,
+      status: 'pending',
+      createdAt: serverTimestamp(),
+    });
+    console.log("Document written with ID: ", docRef.id);
   } catch (e) {
     console.error("Error adding document: ", e);
     return {

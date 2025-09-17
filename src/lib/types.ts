@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { Timestamp } from 'firebase/firestore';
 
 export const orderSchema = z.object({
   firstName: z.string().min(2, { message: 'الاسم مطلوب' }),
@@ -10,3 +11,11 @@ export const orderSchema = z.object({
 });
 
 export type Order = z.infer<typeof orderSchema>;
+
+export type OrderStatus = 'pending' | 'shipped' | 'delivered';
+
+export type OrderWithMeta = Order & {
+    id: string;
+    createdAt: Timestamp;
+    status: OrderStatus;
+};
