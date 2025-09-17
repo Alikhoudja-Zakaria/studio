@@ -1,7 +1,6 @@
 'use client';
 
 import { useActionState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 
 import { Button } from '@/components/ui/button';
@@ -10,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { submitOrder } from '@/lib/actions';
-import { orderSchema, type Order } from '@/lib/types';
+import { orderSchema } from '@/lib/types';
 import { Send } from 'lucide-react';
 
 const initialState = {
@@ -21,18 +20,6 @@ const initialState = {
 export default function OrderForm() {
   const [state, formAction] = useActionState(submitOrder, initialState);
   const { toast } = useToast();
-
-  const form = useForm<Order>({
-    resolver: zodResolver(orderSchema),
-    defaultValues: {
-      firstName: '',
-      lastName: '',
-      phone: '',
-      email: '',
-      city: '',
-      address: '',
-    },
-  });
 
   useEffect(() => {
     if (state?.message && !state.errors) {
