@@ -1,7 +1,7 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useState, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,28 +9,44 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { submitOrder } from '@/lib/actions';
-import { orderSchema } from '@/lib/types';
 import { Send } from 'lucide-react';
 
-const initialState = {
-  message: '',
-  errors: {},
-};
+type State = {
+    message?: string;
+    errors?: {
+        firstName?: string[];
+        lastName?: string[];
+        phone?: string[];
+        email?: string[];
+        city?: string[];
+        address?: string[];
+    };
+}
 
 export default function OrderForm() {
-  const [state, formAction] = useActionState(submitOrder, initialState);
   const { toast } = useToast();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [state, setState] = useState<State | undefined>();
 
-  useEffect(() => {
-    if (state?.message && !state.errors) {
-       // This part is for general non-field errors, handled by toast
-       toast({
-        title: 'خطأ',
-        description: state.message,
-        variant: 'destructive',
-      });
-    }
-  }, [state, toast]);
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+
+    startTransition(async () => {
+        const result = await submitOrder(undefined, formData);
+        
+        if (result?.errors) {
+            setState({ errors: result.errors });
+        } else if (result?.message) {
+            toast({
+                title: 'خطأ',
+                description: result.message,
+                variant: 'destructive',
+            });
+        }
+    });
+  };
 
 
   return (
@@ -40,7 +56,7 @@ export default function OrderForm() {
         <CardDescription>الرجاء إدخال معلومات صحيحة لضمان وصول طلبك.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="firstName">الاسم</Label>
@@ -78,9 +94,9 @@ export default function OrderForm() {
             {state?.errors?.address && <p className="text-sm text-destructive">{state.errors.address[0]}</p>}
           </div>
 
-          <Button type="submit" className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-lg py-6">
+          <Button type="submit" disabled={isPending} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground text-lg py-6">
             <Send className="ms-2 h-5 w-5" />
-            إرسال الطلب
+            {isPending ? 'جاري الإرسال...' : 'إرسال الطلب'}
           </Button>
         </form>
       </CardContent>
