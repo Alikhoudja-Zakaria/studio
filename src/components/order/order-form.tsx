@@ -1,9 +1,8 @@
 'use client';
 
-import { useFormState } from 'react-dom';
+import { useActionState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,7 +19,7 @@ const initialState = {
 };
 
 export default function OrderForm() {
-  const [state, formAction] = useFormState(submitOrder, initialState);
+  const [state, formAction] = useActionState(submitOrder, initialState);
   const { toast } = useToast();
 
   const form = useForm<Order>({
